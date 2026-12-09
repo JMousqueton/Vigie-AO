@@ -56,6 +56,9 @@ class Config:
     # PLACE_ES (Plataforma de Contratación del Sector Público — Espagne)
     PLACE_ES_ENABLED = os.environ.get('PLACE_ES_ENABLED', 'False').lower() == 'true'
 
+    # Santé des sources : échecs consécutifs avant alerte email aux admins
+    HEALTH_ALERT_THRESHOLD = int(os.environ.get('HEALTH_ALERT_THRESHOLD', 3))
+
     # Flask-Limiter
     RATELIMIT_STORAGE_URI = 'memory://'
     RATELIMIT_DEFAULT = '200 per day;50 per hour'
@@ -85,6 +88,13 @@ class TestingConfig(Config):
     }
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
+    MAIL_SUPPRESS_SEND = True
+    # Valeurs déterministes : les tests ne doivent pas dépendre du .env local
+    ALLOWED_EMAIL_DOMAIN = ''
+    AUTO_ACTIVATE = True
+    TED_ENABLED = True
+    PLACE_ES_ENABLED = False
+    HEALTH_ALERT_THRESHOLD = 3
     LOG_DIR = os.path.join(basedir, 'instance', 'test-logs')
 
 

@@ -52,6 +52,8 @@ import urllib3
 
 logger = logging.getLogger(__name__)
 
+from app.services import health as _health
+
 _SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 if not _SSL_VERIFY:
     warnings.filterwarnings('ignore', category=urllib3.exceptions.InsecureRequestWarning)
@@ -506,10 +508,12 @@ def _fetch_url(url: str) -> bytes:
                 "PLACE_ES : réponse HTML reçue (Content-Type: %s) — URL indisponible : %s",
                 ct, url,
             )
+            _health.note_error('PLACE_ES', f"HTML reçu au lieu du flux ({url})")
             return b''
         return resp.content
     except requests.RequestException as exc:
         logger.error("PLACE_ES : erreur HTTP [%s] : %s", url, exc)
+        _health.note_error('PLACE_ES', exc)
         return b''
 
 

@@ -12,6 +12,8 @@ from apscheduler.events import EVENT_JOB_ERROR
 
 logger = logging.getLogger(__name__)
 
+from app.services import health
+
 _scheduler: BackgroundScheduler | None = None
 _lock_file = None  # handle conservé pour garder le verrou pour toute la vie du process
 
@@ -61,6 +63,7 @@ def refresh_boamp_cache(app=None):
         from app import db
 
         logger.info("Début refresh BOAMP cache...")
+        health.start('BOAMP')
         try:
             records = fetch_all_records()
             dossiers = aggregate_into_dossiers(records)
@@ -181,9 +184,11 @@ def refresh_boamp_cache(app=None):
             )
             link_boamp_attributions(ctx_app)
             deduplicate_boamp_ted(ctx_app)
+            health.finish('BOAMP', len(records))
         except Exception as exc:
             db.session.rollback()
             logger.error("Erreur refresh BOAMP : %s", exc, exc_info=True)
+            health.finish('BOAMP', 0, exc)
 
 
 # ─── Job : refresh cache TED ─────────────────────────────────────────────────
@@ -240,10 +245,14 @@ def refresh_ted_cache(app=None):
 
         logger.info("Refresh TED pour les pays : %s", sorted(active_countries))
 
+        health.start('TED')
+        ted_total = 0
+        ted_exc = None
         for country in sorted(active_countries):
             logger.info("Début refresh TED [%s]...", country)
             try:
                 records = fetch_ted_records(country)
+                ted_total += len(records)
                 if not records:
                     logger.info("TED [%s] : aucun avis récupéré.", country)
                     continue
@@ -333,7 +342,9 @@ def refresh_ted_cache(app=None):
             except Exception as exc:
                 db.session.rollback()
                 logger.error("Erreur refresh TED [%s] : %s", country, exc, exc_info=True)
+                ted_exc = exc
 
+        health.finish('TED', ted_total, ted_exc)
         link_boamp_attributions(ctx_app)
         deduplicate_boamp_ted(ctx_app)
 
@@ -354,10 +365,12 @@ def refresh_place_es_cache(app=None):
         from app import db
 
         logger.info("Début refresh PLACE_ES cache...")
+        health.start('PLACE_ES')
         try:
             records = fetch_place_es_records()
             if not records:
                 logger.info("PLACE_ES : aucun avis récupéré.")
+                health.finish('PLACE_ES', 0)
                 return
 
             def parse_date(d):
@@ -475,10 +488,12 @@ def refresh_place_es_cache(app=None):
             db.session.commit()
             _save_fetch_date()
             logger.info("Refresh PLACE_ES terminé : %d créés, %d mis à jour", created, updated)
+            health.finish('PLACE_ES', len(records))
 
         except Exception as exc:
             db.session.rollback()
             logger.error("Erreur refresh PLACE_ES : %s", exc, exc_info=True)
+            health.finish('PLACE_ES', 0, exc)
 
 
 # ─── Liaison BOAMP ATTRIBUTION → APPEL_OFFRE ─────────────────────────────────

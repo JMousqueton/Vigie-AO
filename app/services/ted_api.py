@@ -44,6 +44,8 @@ import urllib3
 
 logger = logging.getLogger(__name__)
 
+from app.services import health as _health
+
 _SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 
 # Mapping ISO 3166-1 alpha-3 (TED) → alpha-2 (notre système)
@@ -627,11 +629,13 @@ def _search_ted(query: str, page: int = 1, limit: int = 100) -> list[dict]:
             except Exception:
                 body = resp.text[:500]
             logger.error("Erreur API TED : %s %s — réponse : %s", resp.status_code, resp.reason, body)
+            _health.note_error('TED', f"HTTP {resp.status_code} {resp.reason}")
             return []
         notices = resp.json().get('notices', [])
         return [_normalize_ted_record(n) for n in notices]
     except requests.RequestException as exc:
         logger.error("Erreur API TED : %s", exc)
+        _health.note_error('TED', exc)
         return []
 
 

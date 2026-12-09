@@ -16,6 +16,7 @@ from flask_login import login_required, current_user
 
 from app import db, bcrypt
 from app.models import User, DossierCache, AlertLog, WatchlistItem, AppConfig
+from app.services import health
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -114,6 +115,7 @@ def _admin_context(**extra):
             'last_fetched':  last_fetched,
             'last_parution': last_parution,
             'enabled':       _source_enabled(src),
+            'health':        health.get_state(src),
         })
 
     ctx = dict(

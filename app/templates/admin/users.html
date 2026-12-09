@@ -304,6 +304,16 @@
                 {% else %}
                   <span class="status-dot status-inactive"></span> Désactivée
                 {% endif %}
+                {% if src.enabled and src.health.consecutive_failures %}
+                  <div class="text-small" style="color:var(--danger, #c0392b);" title="{{ src.health.last_error }}">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    {{ src.health.consecutive_failures }} échec(s) consécutif(s)
+                  </div>
+                {% elif src.enabled and src.health.last_warning %}
+                  <div class="text-small" style="opacity:.7;" title="{{ src.health.last_warning }}">
+                    <i class="fa-solid fa-circle-info"></i> Erreurs partielles au dernier refresh
+                  </div>
+                {% endif %}
               </td>
               <td>
                 <div class="table-actions">

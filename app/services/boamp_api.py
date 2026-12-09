@@ -35,6 +35,8 @@ import urllib3
 
 logger = logging.getLogger(__name__)
 
+from app.services import health as _health
+
 # INSECURE_SSL=true (ex: proxy zScaler), désactiver la vérification SSL
 _SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 if not _SSL_VERIFY:
@@ -291,6 +293,7 @@ def _fetch_records(params: dict, delay: float = 0.0) -> list[dict]:
             data = resp.json()
         except requests.RequestException as exc:
             logger.error("Erreur API BOAMP : %s", exc)
+            _health.note_error('BOAMP', exc)
             break
 
         results = data.get('results', [])

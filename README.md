@@ -16,6 +16,7 @@ Application Flask de surveillance des marchés publics pertinents, agrégeant le
 - **Partage** de dossiers par lien temporaire
 - **Statistiques** : page dédiée avec répartition par source, nature, score et évolution temporelle
 - **Panel admin** : gestion des utilisateurs, sources, mots-clés, logs alertes
+- **Surveillance des sources** : les admins reçoivent un email quand BOAMP, TED ou PLACE_ES échoue plusieurs fois de suite (et quand la source est rétablie) ; l'état est visible dans l'onglet Sources
 - **Internationalisation** : interface en français et en anglais (Flask-Babel)
 - **Interface responsive** : menu adapté mobile
 - **Thème clair / sombre**
@@ -70,6 +71,7 @@ Copier `.env.example` en `.env` et renseigner :
 | `TED_ENABLED` | `true` pour activer la source TED |
 | `PLACE_ES_ENABLED` | `true` pour activer la source PLACE_ES (Espagne) |
 | `INSECURE_SSL` | `true` pour désactiver la vérification SSL des appels API (proxy zScaler, dev uniquement) |
+| `HEALTH_ALERT_THRESHOLD` | Échecs consécutifs d'une source avant alerte email aux admins (défaut `3`) |
 | `HOST` | Interface d'écoute de `python run.py` (défaut `127.0.0.1`) |
 | `TED_API_KEY` | Clé API TED (gratuite sur developer.ted.europa.eu) |
 | `MAIL_*` | Configuration SMTP pour les alertes email |
