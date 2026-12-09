@@ -11,9 +11,9 @@ def test_no_match_scores_zero():
     assert score == 0 and matched == []
 
 
-def test_haute_keyword_weighs_20():
+def test_haute_keyword_weighs_30():
     score, matched = calculate_score(objet_marche="Solution de sauvegarde des données")
-    assert score == 20 and matched == ['sauvegarde']
+    assert score == 30 and matched == ['sauvegarde']
 
 
 def test_score_is_capped_at_100():
@@ -24,13 +24,13 @@ def test_score_is_capped_at_100():
 
 def test_matching_is_case_insensitive():
     score, _ = calculate_score(objet_marche="BACKUP externalisé")
-    assert score == 20
+    assert score == 30
 
 
 def test_explain_score_reports_field_and_excerpt():
     res = explain_score(objet_marche="Marché de sauvegarde et archivage")
     kws = {r['keyword']: r for r in res}
-    assert kws['sauvegarde']['weight'] == 20
+    assert kws['sauvegarde']['weight'] == 30
     assert kws['sauvegarde']['field_key'] == 'objet_marche'
     assert 'sauvegarde' in kws['sauvegarde']['excerpt']
     assert kws['archivage']['category'] == 'contexte'

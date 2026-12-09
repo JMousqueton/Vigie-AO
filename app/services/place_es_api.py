@@ -53,6 +53,7 @@ import urllib3
 logger = logging.getLogger(__name__)
 
 from app.services import health as _health
+from app.services.scoring import KEYWORD_WEIGHTS, cap_cpv_points
 
 _SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 if not _SSL_VERIFY:
@@ -545,6 +546,15 @@ def _fetch_zip(yyyymm: str) -> list[dict]:
 
 # ─── Scoring ──────────────────────────────────────────────────────────────────
 
+def _place_cpv_contributions(cpv_codes) -> list[dict]:
+    """+10 par code CPV Cohesity ; seul le logiciel de sauvegarde (48710000) est « haute »."""
+    return [
+        {'cpv': c, 'label': CPV_LABELS.get(c, c),
+         'category': 'haute' if c == '48710000' else 'contexte', 'pts': 10}
+        for c in sorted(set(cpv_codes)) if c in CPV_COHESITY
+    ]
+
+
 def compute_place_es_score(record: dict) -> tuple[int, list[str]]:
     """
     Calcule le score de pertinence Cohesity pour un avis PLACE_ES.
@@ -573,7 +583,7 @@ def compute_place_es_score(record: dict) -> tuple[int, list[str]]:
     triggers: list[str] = []
     seen: set[str] = set()
 
-    weights = {'haute': 20, 'moyenne': 10, 'contexte': 5}
+    weights = KEYWORD_WEIGHTS
     for category, weight in weights.items():
         for kw in kws.get(category, []):
             if kw.lower() in title and kw not in seen:
@@ -589,11 +599,10 @@ def compute_place_es_score(record: dict) -> tuple[int, list[str]]:
     if len(seen) >= 4:
         score += 10
 
-    for cpv in sorted(set(cpv_codes)):
-        if cpv in CPV_COHESITY:
-            label = CPV_LABELS.get(cpv, cpv)
-            triggers.append(f'CPV {cpv} — {label}')
-            score += 10
+    for c in cap_cpv_points(_place_cpv_contributions(cpv_codes), has_keyword=bool(seen)):
+        if c['pts']:
+            triggers.append(f"CPV {c['cpv']} — {c['label']}")
+            score += c['pts']
 
     return min(score, 100), triggers
 
@@ -619,7 +628,7 @@ def explain_place_es_score(record: dict) -> list[dict]:
     results: list[dict] = []
     seen: set[str] = set()
 
-    weights = {'haute': 20, 'moyenne': 10, 'contexte': 5}
+    weights = KEYWORD_WEIGHTS
     for category, weight in weights.items():
         for kw in kws.get(category, []):
             kw_lower = kw.lower()
@@ -641,11 +650,10 @@ def explain_place_es_score(record: dict) -> list[dict]:
             results.append({'keyword': kw, 'field': 'Titre', 'field_key': 'objet_marche',
                              'excerpt': excerpt, 'category': 'search', 'weight': 0})
 
-    for cpv in cpv_codes:
-        if cpv in CPV_COHESITY:
-            label = CPV_LABELS.get(cpv, cpv)
-            results.append({'keyword': f'CPV {cpv}', 'field': 'Codes CPV', 'field_key': 'cpv',
-                             'excerpt': label, 'category': 'cpv', 'weight': 10})
+    for c in cap_cpv_points(_place_cpv_contributions(cpv_codes), has_keyword=bool(seen)):
+        if c['pts']:
+            results.append({'keyword': f"CPV {c['cpv']}", 'field': 'Codes CPV', 'field_key': 'cpv',
+                             'excerpt': c['label'], 'category': c['category'], 'weight': c['pts']})
 
     return results
 

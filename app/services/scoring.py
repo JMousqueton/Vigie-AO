@@ -5,6 +5,31 @@ Les mots-clés sont lus dynamiquement depuis AppConfig (service keywords).
 
 MAX_SCORE = 100
 
+# Points par mot-clé de scoring trouvé dans le titre (partagé BOAMP / TED / PLACE_ES)
+KEYWORD_WEIGHTS = {'haute': 30, 'moyenne': 10, 'contexte': 5}
+
+# Sans aucun mot-clé dans le titre, les codes CPV « non cœur de métier » (matériel,
+# serveurs, IT général…) ne peuvent pas dépasser ce total : au plus 1 étoile.
+# Les codes CPV « haute » (logiciels de sauvegarde) ne sont jamais plafonnés.
+NON_CORE_CPV_CAP = 19
+
+
+def cap_cpv_points(contribs: list[dict], has_keyword: bool) -> list[dict]:
+    """
+    contribs : [{'cpv', 'label', 'category', 'pts'}, ...]
+    Retourne une copie triée (points décroissants) où 'pts' est ajusté par le plafond
+    quand aucun mot-clé n'a été trouvé dans le titre.
+    """
+    remaining = NON_CORE_CPV_CAP
+    result = []
+    for c in sorted(contribs, key=lambda c: (-c['pts'], c['cpv'])):
+        c = dict(c)
+        if not has_keyword and c['category'] != 'haute':
+            c['pts'] = min(c['pts'], remaining)
+            remaining -= c['pts']
+        result.append(c)
+    return result
+
 
 def calculate_score(
     objet_marche: str = '',
@@ -31,7 +56,7 @@ def calculate_score(
     score = 0
     matched: list[str] = []
 
-    weights = {'haute': 20, 'moyenne': 10, 'contexte': 5}
+    weights = KEYWORD_WEIGHTS
     for category, weight in weights.items():
         for kw in kws.get(category, []):
             if kw.lower() in text:
@@ -83,7 +108,7 @@ def explain_score(
     results: list[dict] = []
     seen: set[tuple] = set()
 
-    weights = {'haute': 20, 'moyenne': 10, 'contexte': 5}
+    weights = KEYWORD_WEIGHTS
     for category, weight in weights.items():
         for kw in kws.get(category, []):
             kw_lower = kw.lower()
@@ -129,13 +154,27 @@ def rescore_all_dossiers() -> tuple[int, int]:
     nb_total = len(dossiers)
     nb_updated = 0
 
+    from app.services.ted_api import compute_ted_score
+    from app.services.place_es_api import compute_place_es_score
+
     for dossier in dossiers:
-        new_score, new_mots = calculate_score(
-            objet_marche=dossier.objet_marche or '',
-            descripteur_libelle=dossier.descripteur_libelle or '',
-            famille_denomination=dossier.famille_denomination or '',
-            country=dossier.country or None,
-        )
+        # Chaque source a sa propre règle (TED / PLACE_ES : mots-clés du titre + codes CPV)
+        record = {
+            'objet_marche': dossier.objet_marche or '',
+            'descripteur_libelle': dossier.descripteur_libelle or '',
+            'country': dossier.country or '',
+        }
+        if dossier.source == 'TED':
+            new_score, new_mots = compute_ted_score(record)
+        elif dossier.source == 'PLACE_ES':
+            new_score, new_mots = compute_place_es_score(record)
+        else:
+            new_score, new_mots = calculate_score(
+                objet_marche=dossier.objet_marche or '',
+                descripteur_libelle=dossier.descripteur_libelle or '',
+                famille_denomination=dossier.famille_denomination or '',
+                country=dossier.country or None,
+            )
         new_mots_json = json.dumps(new_mots, ensure_ascii=False)
 
         if dossier.score_pertinence != new_score or dossier.mots_cles_matches != new_mots_json:

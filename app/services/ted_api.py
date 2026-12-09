@@ -45,6 +45,7 @@ import urllib3
 logger = logging.getLogger(__name__)
 
 from app.services import health as _health
+from app.services.scoring import KEYWORD_WEIGHTS, cap_cpv_points
 
 _SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 
@@ -84,6 +85,7 @@ CPV_COHESITY_WEIGHTED: dict[str, tuple[str, str, int]] = {
     '72253200': ('Services de support système',              'contexte', 10),
     '72611000': ('Services de support technique',            'contexte', 10),
     '48900000': ('Logiciels divers et systèmes informatiques','contexte', 10),
+    '48000000': ("Logiciels et systèmes d'information",       'contexte', 10),
     '72310000': ('Services de traitement de données',        'contexte', 10),
 }
 
@@ -103,12 +105,12 @@ CPV_SEARCH: list[str] = [
     '72253200',  # Services de support système
 ]
 
-# Préfixes CPV (4 premiers chiffres) → poids pour les codes de famille non listés
+# Préfixes CPV (4 ou 5 premiers chiffres, le plus long l'emporte) → poids pour les codes de famille non listés
 # ex. 4871xxxx = famille sauvegarde logicielle
 CPV_PREFIX_WEIGHTS: dict[str, tuple[str, int]] = {
     '4871': ('haute',    20),   # sauvegarde/récupération SW
     '4872': ('haute',    20),   # sécurité logicielle
-    '3023': ('moyenne',  15),   # supports de stockage
+    '30233': ('moyenne', 15),   # supports de stockage (30232xxx = imprimantes/périphériques : exclus)
     '4882': ('moyenne',  15),   # serveurs et matériel proche
     '7221': ('contexte', 10),   # services SW
     '7225': ('contexte', 10),   # services support
@@ -312,6 +314,28 @@ def _build_ted_queries(country_iso2: str = 'FR') -> list[str]:
 
 # ─── Scoring TED ─────────────────────────────────────────────────────────────
 
+def _cpv_contributions(notice_cpvs) -> list[dict]:
+    """
+    Points apportés par les codes CPV d'un avis (avant plafonnement) :
+    correspondance exacte, sinon préfixe le plus long (un seul compte par préfixe).
+    """
+    out: list[dict] = []
+    seen_prefixes: set[str] = set()
+    prefixes = sorted(CPV_PREFIX_WEIGHTS, key=len, reverse=True)
+    for cpv in sorted(set(notice_cpvs)):
+        if cpv in CPV_COHESITY_WEIGHTED:
+            label, cat, pts = CPV_COHESITY_WEIGHTED[cpv]
+        else:
+            prefix = next((p for p in prefixes if cpv.startswith(p)), None)
+            if prefix is None or prefix in seen_prefixes:
+                continue
+            seen_prefixes.add(prefix)
+            cat, pts = CPV_PREFIX_WEIGHTS[prefix]
+            label = cpv
+        out.append({'cpv': cpv, 'label': label, 'category': cat, 'pts': pts})
+    return out
+
+
 def compute_ted_score(record: dict) -> tuple[int, list[str]]:
     """
     Calcule le score de pertinence Cohesity et liste les déclencheurs pour
@@ -352,7 +376,7 @@ def compute_ted_score(record: dict) -> tuple[int, list[str]]:
     seen_kws: set[str] = set()
 
     # Mots-clés de scoring (même logique que scoring.py)
-    weights = {'haute': 20, 'moyenne': 10, 'contexte': 5}
+    weights = KEYWORD_WEIGHTS
     for category, weight in weights.items():
         for kw in kws.get(category, []):
             if kw.lower() in title and kw not in seen_kws:
@@ -370,26 +394,12 @@ def compute_ted_score(record: dict) -> tuple[int, list[str]]:
     if len(seen_kws) >= 4:
         score += 10
 
-    # Codes CPV Cohesity présents dans l'avis — poids hiérarchisés
-    seen_cpv_prefixes: set[str] = set()
-    for cpv in sorted(notice_cpvs):
-        cpv_pts = 0
-        cpv_label = cpv
-
-        if cpv in CPV_COHESITY_WEIGHTED:
-            label, _cat, pts = CPV_COHESITY_WEIGHTED[cpv]
-            cpv_pts, cpv_label = pts, label
-        else:
-            # Tentative de correspondance par préfixe (4 premiers chiffres)
-            prefix = cpv[:4]
-            if prefix not in seen_cpv_prefixes and prefix in CPV_PREFIX_WEIGHTS:
-                _cat, pts = CPV_PREFIX_WEIGHTS[prefix]
-                cpv_pts = pts
-                seen_cpv_prefixes.add(prefix)
-
-        if cpv_pts:
-            triggers.append(f"CPV {cpv} — {cpv_label}")
-            score += cpv_pts
+    # Codes CPV Cohesity présents dans l'avis — poids hiérarchisés, plafonnés
+    # quand aucun mot-clé n'apparaît dans le titre
+    for c in cap_cpv_points(_cpv_contributions(notice_cpvs), has_keyword=bool(seen_kws)):
+        if c['pts']:
+            triggers.append(f"CPV {c['cpv']} — {c['label']}")
+            score += c['pts']
 
     return min(score, 100), triggers
 
@@ -427,7 +437,7 @@ def explain_ted_score(record: dict) -> list[dict]:
     seen_kws: set[str] = set()
 
     # Mots-clés de scoring dans le titre
-    weights = {'haute': 20, 'moyenne': 10, 'contexte': 5}
+    weights = KEYWORD_WEIGHTS
     for category, weight in weights.items():
         for kw in kws.get(category, []):
             kw_lower = kw.lower()
@@ -472,31 +482,16 @@ def explain_ted_score(record: dict) -> list[dict]:
                 'weight'   : 0,
             })
 
-    # Codes CPV Cohesity présents dans l'avis — poids hiérarchisés
-    seen_cpv_prefixes_exp: set[str] = set()
-    for cpv in notice_cpvs:
-        cpv_pts = 0
-        cpv_label = cpv
-        cpv_cat = 'cpv'
-
-        if cpv in CPV_COHESITY_WEIGHTED:
-            label, cat, pts = CPV_COHESITY_WEIGHTED[cpv]
-            cpv_pts, cpv_label, cpv_cat = pts, label, cat
-        else:
-            prefix = cpv[:4]
-            if prefix not in seen_cpv_prefixes_exp and prefix in CPV_PREFIX_WEIGHTS:
-                cat, pts = CPV_PREFIX_WEIGHTS[prefix]
-                cpv_pts, cpv_cat = pts, cat
-                seen_cpv_prefixes_exp.add(prefix)
-
-        if cpv_pts:
+    # Codes CPV Cohesity présents dans l'avis — mêmes règles que compute_ted_score
+    for c in cap_cpv_points(_cpv_contributions(notice_cpvs), has_keyword=bool(seen_kws)):
+        if c['pts']:
             results.append({
-                'keyword'  : f'CPV {cpv}',
+                'keyword'  : f"CPV {c['cpv']}",
                 'field'    : 'Codes CPV',
                 'field_key': 'cpv',
-                'excerpt'  : cpv_label,
-                'category' : cpv_cat,
-                'weight'   : cpv_pts,
+                'excerpt'  : c['label'],
+                'category' : c['category'],
+                'weight'   : c['pts'],
             })
 
     return results
