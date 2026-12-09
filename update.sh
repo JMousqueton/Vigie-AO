@@ -63,8 +63,8 @@ if echo "$CHANGED" | grep -q "^requirements\.txt$"; then
 fi
 
 # ─── Traductions (.po) ───────────────────────────────────────────────────────
-if echo "$CHANGED" | grep -qE "\.po$"; then
-  info "Fichiers de traduction modifiés → compilation…"
+if echo "$CHANGED" | grep -qE "\.po$" || ! ls app/translations/*/LC_MESSAGES/messages.mo >/dev/null 2>&1; then
+  info "Traductions modifiées ou non compilées → compilation…"
   FLASK_APP=run.py "$VENV_BIN/flask" translate compile
   info "Traductions compilées."
 fi

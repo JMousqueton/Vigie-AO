@@ -47,11 +47,14 @@ source venv/bin/activate
 # 3. Installer les dépendances
 pip install -r requirements.txt
 
-# 4. Configurer l'environnement
+# 4. Compiler les traductions (les fichiers .mo ne sont pas versionnés)
+pybabel compile -d app/translations
+
+# 5. Configurer l'environnement
 cp .env.example .env
 # Éditer .env avec vos valeurs
 
-# 5. Lancer l'application
+# 6. Lancer l'application
 python run.py
 ```
 
