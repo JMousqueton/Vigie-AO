@@ -11,6 +11,7 @@ from flask import (
     Blueprint, render_template, redirect, url_for,
     flash, request, current_app,
 )
+from flask_babel import gettext as _
 from flask_login import login_required, current_user
 
 from app import db, bcrypt
@@ -23,7 +24,7 @@ def admin_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         if not current_user.is_authenticated or not current_user.is_admin:
-            flash('Accès réservé aux administrateurs.', 'danger')
+            flash(_('Accès réservé aux administrateurs.'), 'danger')
             return redirect(url_for('main.dashboard'))
         return f(*args, **kwargs)
     return decorated

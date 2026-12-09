@@ -9,6 +9,7 @@ from app.utils import utc_now
 from urllib.parse import urlencode
 
 from flask import Blueprint, render_template, redirect, url_for, flash, request, Response, abort
+from flask_babel import gettext as _
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
@@ -43,7 +44,7 @@ def add(idweb):
         try:
             end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
         except ValueError:
-            flash('Date invalide.', 'warning')
+            flash(_('Date invalide.'), 'warning')
             return redirect(url_for('main.detail', idweb=idweb))
 
     existing = Reminder.query.filter_by(user_id=current_user.id, idweb=idweb).first()
@@ -53,7 +54,7 @@ def add(idweb):
         existing.objet_marche = dossier.objet_marche
         existing.acheteur_nom = dossier.acheteur_nom
         db.session.commit()
-        flash('Pense-bête mis à jour.', 'success')
+        flash(_('Pense-bête mis à jour.'), 'success')
     else:
         reminder = Reminder(
             user_id      = current_user.id,
@@ -66,10 +67,10 @@ def add(idweb):
         try:
             db.session.add(reminder)
             db.session.commit()
-            flash('Pense-bête ajouté.', 'success')
+            flash(_('Pense-bête ajouté.'), 'success')
         except IntegrityError:
             db.session.rollback()
-            flash('Ce dossier est déjà dans vos pense-bêtes.', 'info')
+            flash(_('Ce dossier est déjà dans vos pense-bêtes.'), 'info')
 
     return redirect(url_for('main.detail', idweb=idweb))
 
@@ -82,7 +83,7 @@ def remove(idweb):
     ).first_or_404()
     db.session.delete(reminder)
     db.session.commit()
-    flash('Pense-bête supprimé.', 'info')
+    flash(_('Pense-bête supprimé.'), 'info')
     next_page = request.form.get('next') or url_for('reminders.index')
     return redirect(next_page)
 

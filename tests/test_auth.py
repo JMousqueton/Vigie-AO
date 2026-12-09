@@ -37,3 +37,14 @@ def test_admin_area_forbidden_for_user(app, client):
     client.post('/auth/login', data={'email': 'a@example.com', 'password': 'Passw0rdX'})
     r = client.get('/admin/')
     assert r.status_code in (302, 404)
+
+
+def test_flash_messages_are_translated(app):
+    from flask import g
+    from flask_babel import gettext, force_locale
+    msg = 'Email ou mot de passe incorrect.'
+    with app.test_request_context():
+        with force_locale('en'):
+            assert gettext(msg) == 'Incorrect email or password.'
+        with force_locale('fr'):
+            assert gettext(msg) == msg

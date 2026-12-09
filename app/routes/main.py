@@ -11,6 +11,7 @@ from flask import (
     Blueprint, render_template, redirect, url_for,
     flash, request, jsonify, current_app, session,
 )
+from flask_babel import gettext as _
 from flask_login import login_required, current_user
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
@@ -533,16 +534,16 @@ def detail(idweb):
 @login_required
 def manual_refresh():
     if not current_user.is_admin:
-        flash('Accès refusé.', 'danger')
+        flash(_('Accès refusé.'), 'danger')
         return redirect(url_for('main.dashboard'))
 
     try:
         from app.services.scheduler import refresh_boamp_cache
         refresh_boamp_cache(current_app._get_current_object())
-        flash('Données BOAMP rafraîchies avec succès.', 'success')
+        flash(_('Données BOAMP rafraîchies avec succès.'), 'success')
         current_app.logger.info("Refresh manuel déclenché par %s", current_user.email)
     except Exception as exc:
-        flash(f'Erreur lors du refresh : {exc}', 'danger')
+        flash(_('Erreur lors du refresh : %(err)s', err=exc), 'danger')
         current_app.logger.error("Erreur refresh manuel : %s", exc)
 
     return redirect(url_for('main.dashboard'))

@@ -7,7 +7,7 @@ from logging.handlers import RotatingFileHandler
 
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
-from flask_babel import Babel
+from flask_babel import Babel, lazy_gettext as _l
 from flask_bcrypt import Bcrypt
 from flask_login import LoginManager
 from flask_mail import Mail
@@ -68,7 +68,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
-    login_manager.login_message = 'Veuillez vous connecter pour accéder à cette page.'
+    login_manager.login_message = _l('Veuillez vous connecter pour accéder à cette page.')
     login_manager.login_message_category = 'warning'
 
     # Talisman (sécurité HTTP headers)

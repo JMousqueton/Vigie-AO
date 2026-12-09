@@ -11,6 +11,7 @@ from flask import (
     flash, request, current_app,
 )
 from flask_babel import lazy_gettext as _l
+from flask_babel import gettext as _
 from flask_login import login_user, logout_user, login_required, current_user
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, BooleanField, SelectField, SubmitField
@@ -102,7 +103,7 @@ class ChangePasswordForm(FlaskForm):
     new_password = PasswordField(_l('Nouveau mot de passe'), validators=[DataRequired(), Length(8, 128)])
     new_password2 = PasswordField(
         _l('Confirmer'),
-        validators=[DataRequired(), EqualTo('new_password', message='Les mots de passe ne correspondent pas.')],
+        validators=[DataRequired(), EqualTo('new_password', message=_l('Les mots de passe ne correspondent pas.'))],
     )
     submit = SubmitField(_l('Changer le mot de passe'))
 
@@ -120,7 +121,7 @@ def login():
         user = User.query.filter_by(email=form.email.data.lower()).first()
         if user and bcrypt.check_password_hash(user.password_hash, form.password.data):
             if not user.is_active:
-                flash('Your account is pending activation. Please check your emails.', 'warning')
+                flash(_("Votre compte est en attente d'activation. Vérifiez vos emails."), 'warning')
                 return render_template('auth/login.html', form=form)
 
             login_user(user, remember=form.remember.data)
@@ -136,7 +137,7 @@ def login():
             current_app.logger.info("Connexion : %s", user.email)
             return redirect(next_page or url_for('main.dashboard'))
         else:
-            flash('Incorrect email or password.', 'danger')
+            flash(_('Email ou mot de passe incorrect.'), 'danger')
 
     return render_template('auth/login.html', form=form)
 
@@ -167,11 +168,11 @@ def register():
         if not auto_activate:
             send_confirmation_email(user)
             flash(
-                'Inscription réussie ! Un email de confirmation vous a été envoyé.',
+                _('Inscription réussie ! Un email de confirmation vous a été envoyé.'),
                 'success',
             )
         else:
-            flash('Inscription réussie ! Vous pouvez vous connecter.', 'success')
+            flash(_('Inscription réussie ! Vous pouvez vous connecter.'), 'success')
 
         current_app.logger.info("Inscription : %s", user.email)
         return redirect(url_for('auth.login'))
@@ -183,21 +184,21 @@ def register():
 def confirm_email(token):
     email = verify_token(token, salt='email-confirm', max_age=86400)
     if not email:
-        flash('Le lien de confirmation est invalide ou expiré.', 'danger')
+        flash(_('Le lien de confirmation est invalide ou expiré.'), 'danger')
         return redirect(url_for('auth.login'))
 
     user = User.query.filter_by(email=email).first()
     if not user:
-        flash('Utilisateur introuvable.', 'danger')
+        flash(_('Utilisateur introuvable.'), 'danger')
         return redirect(url_for('auth.login'))
 
     if user.email_confirmed:
-        flash('Votre compte est déjà activé.', 'info')
+        flash(_('Votre compte est déjà activé.'), 'info')
     else:
         user.email_confirmed = True
         user.is_active = True
         db.session.commit()
-        flash('Compte activé avec succès ! Vous pouvez vous connecter.', 'success')
+        flash(_('Compte activé avec succès ! Vous pouvez vous connecter.'), 'success')
 
     return redirect(url_for('auth.login'))
 
@@ -207,7 +208,7 @@ def confirm_email(token):
 def logout():
     current_app.logger.info("Déconnexion : %s", current_user.email)
     logout_user()
-    flash('You have been signed out.', 'info')
+    flash(_('Vous avez été déconnecté.'), 'info')
     return redirect(url_for('auth.login'))
 
 
@@ -224,7 +225,7 @@ def profile():
         current_user.alert_enabled = form.alert_enabled.data
         current_user.alert_frequency = form.alert_frequency.data
         db.session.commit()
-        flash('Profil mis à jour.', 'success')
+        flash(_('Profil mis à jour.'), 'success')
         return redirect(url_for('auth.profile'))
 
     return render_template('auth/profile.html', form=form, pwd_form=pwd_form)
@@ -236,13 +237,13 @@ def change_password():
     pwd_form = ChangePasswordForm()
     if pwd_form.validate_on_submit():
         if not bcrypt.check_password_hash(current_user.password_hash, pwd_form.current_password.data):
-            flash('Mot de passe actuel incorrect.', 'danger')
+            flash(_('Mot de passe actuel incorrect.'), 'danger')
         else:
             current_user.password_hash = bcrypt.generate_password_hash(
                 pwd_form.new_password.data
             ).decode('utf-8')
             db.session.commit()
-            flash('Mot de passe modifié avec succès.', 'success')
+            flash(_('Mot de passe modifié avec succès.'), 'success')
     else:
         for field, errors in pwd_form.errors.items():
             for error in errors:

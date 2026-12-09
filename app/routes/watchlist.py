@@ -2,6 +2,7 @@
 Routes watchlist : ajout, retrait, liste.
 """
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
+from flask_babel import gettext as _
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
@@ -57,7 +58,7 @@ def add(idweb):
     if existing:
         existing.note = note
         db.session.commit()
-        flash('Note mise à jour dans votre watchlist.', 'success')
+        flash(_('Note mise à jour dans votre watchlist.'), 'success')
     else:
         item = WatchlistItem(
             user_id=current_user.id,
@@ -68,10 +69,10 @@ def add(idweb):
         try:
             db.session.add(item)
             db.session.commit()
-            flash('Dossier ajouté à votre watchlist.', 'success')
+            flash(_('Dossier ajouté à votre watchlist.'), 'success')
         except IntegrityError:
             db.session.rollback()
-            flash('Ce dossier est déjà dans votre watchlist.', 'info')
+            flash(_('Ce dossier est déjà dans votre watchlist.'), 'info')
 
     next_page = request.form.get('next') or url_for('main.detail', idweb=idweb)
     return redirect(next_page)
@@ -86,7 +87,7 @@ def remove(idweb):
 
     db.session.delete(item)
     db.session.commit()
-    flash('Dossier retiré de votre watchlist.', 'info')
+    flash(_('Dossier retiré de votre watchlist.'), 'info')
 
     next_page = request.form.get('next') or url_for('watchlist.index')
     return redirect(next_page)

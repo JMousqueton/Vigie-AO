@@ -547,3 +547,89 @@ msgstr "Award notice"
 
 msgid "Voir l'avis d'attribution"
 msgstr "View award notice"
+
+# ─── Messages flash ───────────────────────────────────────────────────────────
+msgid "Votre compte est en attente d'activation. Vérifiez vos emails."
+msgstr "Your account is pending activation. Please check your emails."
+
+msgid "Email ou mot de passe incorrect."
+msgstr "Incorrect email or password."
+
+msgid "Inscription réussie ! Un email de confirmation vous a été envoyé."
+msgstr "Registration successful! A confirmation email has been sent to you."
+
+msgid "Inscription réussie ! Vous pouvez vous connecter."
+msgstr "Registration successful! You can now sign in."
+
+msgid "Le lien de confirmation est invalide ou expiré."
+msgstr "The confirmation link is invalid or has expired."
+
+msgid "Utilisateur introuvable."
+msgstr "User not found."
+
+msgid "Votre compte est déjà activé."
+msgstr "Your account is already activated."
+
+msgid "Compte activé avec succès ! Vous pouvez vous connecter."
+msgstr "Account activated successfully! You can now sign in."
+
+msgid "Vous avez été déconnecté."
+msgstr "You have been signed out."
+
+msgid "Profil mis à jour."
+msgstr "Profile updated."
+
+msgid "Mot de passe actuel incorrect."
+msgstr "Current password is incorrect."
+
+msgid "Mot de passe modifié avec succès."
+msgstr "Password changed successfully."
+
+msgid "Date invalide."
+msgstr "Invalid date."
+
+msgid "Pense-bête mis à jour."
+msgstr "Reminder updated."
+
+msgid "Pense-bête ajouté."
+msgstr "Reminder added."
+
+msgid "Ce dossier est déjà dans vos pense-bêtes."
+msgstr "This file is already in your reminders."
+
+msgid "Pense-bête supprimé."
+msgstr "Reminder deleted."
+
+msgid "Note mise à jour dans votre watchlist."
+msgstr "Note updated in your watchlist."
+
+msgid "Dossier ajouté à votre watchlist."
+msgstr "File added to your watchlist."
+
+msgid "Ce dossier est déjà dans votre watchlist."
+msgstr "This file is already in your watchlist."
+
+msgid "Dossier retiré de votre watchlist."
+msgstr "File removed from your watchlist."
+
+msgid "Accès refusé."
+msgstr "Access denied."
+
+msgid "Données BOAMP rafraîchies avec succès."
+msgstr "BOAMP data refreshed successfully."
+
+msgid "Accès réservé aux superviseurs et administrateurs."
+msgstr "Access restricted to supervisors and administrators."
+
+msgid "Accès réservé aux administrateurs."
+msgstr "Access restricted to administrators."
+
+msgid "Erreur lors du refresh : %(err)s"
+msgstr "Refresh error: %(err)s"
+
+msgid "Veuillez vous connecter pour accéder à cette page."
+msgstr "Please sign in to access this page."
+
+msgid "Les mots de passe ne correspondent pas."
+msgstr "Passwords do not match."
+

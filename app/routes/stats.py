@@ -7,6 +7,7 @@ from app.utils import utc_now
 from functools import wraps
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, url_for
+from flask_babel import gettext as _
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
@@ -30,7 +31,7 @@ def supervisor_or_admin_required(f):
     def decorated(*args, **kwargs):
         if not current_user.is_authenticated or \
                 not (current_user.is_admin or current_user.is_supervisor):
-            flash('Access restricted to supervisors and administrators.', 'danger')
+            flash(_('Accès réservé aux superviseurs et administrateurs.'), 'danger')
             return redirect(url_for('main.dashboard'))
         return f(*args, **kwargs)
     return decorated
