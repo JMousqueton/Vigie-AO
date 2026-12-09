@@ -146,3 +146,109 @@ def test_digest_skipped_when_alerts_disabled(app):
     db.session.commit()
     assert send_alert_digest(u) is False
     assert send_alert_digest(u, force=True) is not False  # --user CLI ignore la préférence
+
+
+# ─── Republications TED / TED ─────────────────────────────────────────────────
+
+from app.models import UserHiddenDossier, UserSeenDossier  # noqa: E402
+from app.services.scheduler import deduplicate_ted_republications  # noqa: E402
+
+
+def _ted(idweb, parution, **kw):
+    kw.setdefault('limite', date(2026, 12, 4))
+    kw.setdefault('acheteur', 'IMPRIMERIE NATIONALE SA')
+    kw.setdefault('objet', 'Fourniture, maintenance et support d\'une solution de sauvegarde')
+    return _dossier(idweb, source='TED', dateparution=parution, nature='APPEL_OFFRE', **kw)
+
+
+def test_ted_republication_keeps_latest_and_hides_older(app):
+    old = _ted('TED-765550-2026', date(2026, 11, 4))
+    new = _ted('TED-772769-2026', date(2026, 11, 6))
+    assert deduplicate_ted_republications(app) == 1
+    db.session.refresh(old); db.session.refresh(new)
+    assert old.is_duplicate is True
+    assert not new.is_duplicate
+    assert deduplicate_ted_republications(app) == 0   # idempotent
+
+
+def test_ted_republication_order_does_not_depend_on_insertion(app):
+    new = _ted('TED-2', date(2026, 11, 6))
+    old = _ted('TED-1', date(2026, 11, 4))
+    deduplicate_ted_republications(app)
+    db.session.refresh(old); db.session.refresh(new)
+    assert old.is_duplicate is True and not new.is_duplicate
+
+
+def test_third_republication_hides_the_previous_ones(app):
+    a = _ted('TED-1', date(2026, 11, 4))
+    b = _ted('TED-2', date(2026, 11, 6))
+    deduplicate_ted_republications(app)
+    c = _ted('TED-3', date(2026, 11, 9))
+    deduplicate_ted_republications(app)
+    for d in (a, b, c):
+        db.session.refresh(d)
+    assert (a.is_duplicate, b.is_duplicate, bool(c.is_duplicate)) == (True, True, False)
+
+
+@pytest.mark.parametrize('other', [
+    {'limite': date(2026, 12, 20)},            # autre date limite
+    {'acheteur': 'Autre acheteur'},            # autre acheteur
+    {'objet': 'Fourniture de mobilier'},       # autre objet
+    {'country': 'BE'},                         # autre pays
+    {'limite': None},                          # pas de date limite : trop risqué
+])
+def test_ted_different_notices_are_not_merged(app, other):
+    a = _ted('TED-1', date(2026, 11, 4))
+    b = _ted('TED-2', date(2026, 11, 6), **other)
+    assert deduplicate_ted_republications(app) == 0
+    db.session.refresh(a); db.session.refresh(b)
+    assert not a.is_duplicate and not b.is_duplicate
+
+
+def test_ted_award_notices_are_never_merged(app):
+    a = _ted('TED-1', date(2026, 11, 4))
+    b = _ted('TED-2', date(2026, 11, 6))
+    b.nature = 'ATTRIBUTION'
+    db.session.commit()
+    assert deduplicate_ted_republications(app) == 0
+
+
+def test_republication_moves_watchlist_and_avoids_second_alert(app):
+    from app.services.mailer import _get_new_dossiers_for_user
+    old = _ted('TED-1', date(2026, 11, 4))
+    new = _ted('TED-2', date(2026, 11, 6))
+    u = _user()
+    other = _user(email='o@example.com')
+    db.session.add_all([
+        WatchlistItem(user_id=u.id, idweb='TED-1', note='important'),
+        WatchlistItem(user_id=other.id, idweb='TED-1'),
+        WatchlistItem(user_id=other.id, idweb='TED-2'),      # suit déjà l'avis conservé
+        UserNotifiedDossier(user_id=u.id, idweb='TED-1'),
+        UserHiddenDossier(user_id=other.id, idweb='TED-1'),
+        UserSeenDossier(user_id=u.id, idweb='TED-1'),
+    ])
+    db.session.commit()
+
+    deduplicate_ted_republications(app)
+
+    mine = WatchlistItem.query.filter_by(user_id=u.id).all()
+    assert [(w.idweb, w.note) for w in mine] == [('TED-2', 'important')]
+    theirs = WatchlistItem.query.filter_by(user_id=other.id).all()
+    assert [w.idweb for w in theirs] == ['TED-2']              # pas de doublon d'unicité
+    assert UserHiddenDossier.query.filter_by(user_id=other.id, idweb='TED-2').count() == 1
+    assert UserSeenDossier.query.filter_by(user_id=u.id, idweb='TED-2').count() == 1
+    # u avait déjà été alerté pour la première publication : pas de seconde alerte
+    assert 'TED-2' not in {d.idweb for d in _get_new_dossiers_for_user(u)}
+
+
+def test_boamp_ted_dedup_runs_republication_pass_first(app):
+    boamp = _dossier('26-1', objet='Sauvegarde', acheteur='Ville de Lyon', limite=date(2026, 5, 1))
+    old = _ted('TED-1', date(2026, 11, 4), objet='Sauvegarde', acheteur='Ville de Lyon',
+               limite=date(2026, 5, 1), urlgravure='https://ted/old')
+    new = _ted('TED-2', date(2026, 11, 6), objet='Sauvegarde', acheteur='Ville de Lyon',
+               limite=date(2026, 5, 1), urlgravure='https://ted/new')
+    deduplicate_boamp_ted(app)
+    for d in (boamp, old, new):
+        db.session.refresh(d)
+    assert old.is_duplicate and new.is_duplicate   # tous deux doublons du BOAMP
+    assert boamp.alt_source_url in ('https://ted/old', 'https://ted/new')

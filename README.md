@@ -93,7 +93,7 @@ flask refresh-ted ES --dry-run
 # Rafraîchir PLACE_ES (Espagne)
 flask refresh-place-es
 
-# Déduplication manuelle BOAMP/TED
+# Déduplication manuelle : republications TED/TED puis doublons BOAMP/TED
 flask dedup
 ```
 

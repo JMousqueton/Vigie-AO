@@ -659,6 +659,83 @@ def _normalize(s: str) -> str:
     return ' '.join((s or '').lower().split())
 
 
+def deduplicate_ted_republications(app=None) -> int:
+    """
+    Masque les republications TED d'un même appel d'offres.
+
+    Un acheteur peut publier deux fois le même avis (correction, republication) ;
+    TED lui attribue alors deux numéros distincts, donc deux dossiers.
+
+    Critères (tous requis) : source TED, nature APPEL_OFFRE, même pays, même
+    acheteur, même objet (normalisés) et même date limite non nulle.
+
+    Action : on conserve l'avis le plus récent (dateparution, puis id) ; les autres
+    sont marqués is_duplicate=True. L'état utilisateur (watchlist, dossiers masqués,
+    « déjà vu », « déjà notifié par email ») est reporté sur l'avis conservé pour
+    qu'une republication ne déclenche ni nouvelle alerte ni réapparition d'un
+    dossier masqué, et que la watchlist ne perde pas le dossier.
+
+    Retourne le nombre d'avis nouvellement masqués.
+    """
+    ctx_app = app or _get_app()
+    if not ctx_app:
+        return 0
+
+    with ctx_app.app_context():
+        from app.models import (
+            DossierCache, WatchlistItem, UserHiddenDossier,
+            UserSeenDossier, UserNotifiedDossier,
+        )
+        from app import db
+
+        rows = DossierCache.query.filter(
+            DossierCache.source == 'TED',
+            DossierCache.nature == 'APPEL_OFFRE',
+            DossierCache.datelimitereponse.isnot(None),
+        ).all()
+
+        groups: dict[tuple, list] = {}
+        for d in rows:
+            objet = _normalize(d.objet_marche)
+            acheteur = _normalize(d.acheteur_nom)
+            if not objet or not acheteur:
+                continue
+            groups.setdefault((d.country, acheteur, objet, d.datelimitereponse), []).append(d)
+
+        def _move_user_rows(model, old_idweb, keeper_idweb, *, drop_old):
+            """Reporte les lignes (user_id, idweb) de old vers keeper sans violer l'unicité."""
+            for row in model.query.filter_by(idweb=old_idweb).all():
+                exists = model.query.filter_by(user_id=row.user_id, idweb=keeper_idweb).first()
+                if exists is None:
+                    if drop_old:
+                        row.idweb = keeper_idweb          # déplacement (watchlist)
+                    else:
+                        db.session.add(model(user_id=row.user_id, idweb=keeper_idweb))
+                elif drop_old:
+                    db.session.delete(row)                # l'utilisateur suit déjà l'avis conservé
+
+        newly_marked = 0
+        for items in groups.values():
+            if len(items) < 2:
+                continue
+            keeper = max(items, key=lambda d: (d.dateparution or datetime.min.date(), d.id))
+            for old in items:
+                if old is keeper:
+                    continue
+                if not old.is_duplicate:
+                    old.is_duplicate = True
+                    newly_marked += 1
+                _move_user_rows(WatchlistItem, old.idweb, keeper.idweb, drop_old=True)
+                _move_user_rows(UserHiddenDossier, old.idweb, keeper.idweb, drop_old=False)
+                _move_user_rows(UserSeenDossier, old.idweb, keeper.idweb, drop_old=False)
+                _move_user_rows(UserNotifiedDossier, old.idweb, keeper.idweb, drop_old=False)
+
+        db.session.commit()
+        if newly_marked:
+            logger.info("Déduplication TED/TED : %d republication(s) masquée(s).", newly_marked)
+        return newly_marked
+
+
 def deduplicate_boamp_ted(app=None):
     """
     Identifie les avis TED qui sont des doublons d'un avis BOAMP existant.
@@ -675,6 +752,9 @@ def deduplicate_boamp_ted(app=None):
     ctx_app = app or _get_app()
     if not ctx_app:
         return
+
+    # D'abord les republications TED/TED : le rapprochement BOAMP ne voit que l'avis conservé
+    deduplicate_ted_republications(ctx_app)
 
     with ctx_app.app_context():
         from app.models import DossierCache
