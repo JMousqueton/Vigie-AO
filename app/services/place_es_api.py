@@ -52,7 +52,7 @@ import urllib3
 
 logger = logging.getLogger(__name__)
 
-_SSL_VERIFY = not (os.environ.get('FLASK_DEBUG', '').lower() in ('1', 'true'))
+_SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 if not _SSL_VERIFY:
     warnings.filterwarnings('ignore', category=urllib3.exceptions.InsecureRequestWarning)
 

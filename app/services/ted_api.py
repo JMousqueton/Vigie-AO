@@ -44,7 +44,7 @@ import urllib3
 
 logger = logging.getLogger(__name__)
 
-_SSL_VERIFY = not (os.environ.get('FLASK_DEBUG', '').lower() in ('1', 'true'))
+_SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 
 # Mapping ISO 3166-1 alpha-3 (TED) → alpha-2 (notre système)
 ISO3_TO_ISO2: dict[str, str] = {

@@ -142,6 +142,7 @@ def login():
 
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
+@limiter.limit('10 per hour', methods=['POST'])
 def register():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard'))
@@ -201,7 +202,7 @@ def confirm_email(token):
     return redirect(url_for('auth.login'))
 
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 @login_required
 def logout():
     current_app.logger.info("Déconnexion : %s", current_user.email)

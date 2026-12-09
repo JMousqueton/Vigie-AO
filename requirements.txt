@@ -12,5 +12,5 @@ requests==2.33.0
 python-dotenv==1.2.2
 email-validator==2.2.0
 WTForms==3.1.2
-gunicorn
+gunicorn==26.2.0
 Flask-Babel==4.0.0

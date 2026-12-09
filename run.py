@@ -1,5 +1,5 @@
 """
-Point d'entrée principal — BOAMP × Cohesity
+Point d'entrée principal — Vigie AO
 Lance l'application, initialise la base SQLite et crée l'admin par défaut.
 
 Premier démarrage :
@@ -74,10 +74,15 @@ def init_db():
         if User.query.count() == 0:
             admin_email = app.config.get('ADMIN_EMAIL', 'admin@domain.com')
             admin_pwd = os.environ.get('ADMIN_DEFAULT_PASSWORD', 'ChangeMe!2024')
+            if app.config.get('FLASK_ENV') == 'production' and admin_pwd == 'ChangeMe!2024':
+                raise RuntimeError(
+                    "ADMIN_DEFAULT_PASSWORD absent ou par défaut : définissez-le dans .env "
+                    "avant le premier démarrage en production."
+                )
 
             admin = User(
                 prenom='Admin',
-                nom='BOAMP',
+                nom='Vigie AO',
                 email=admin_email,
                 password_hash=bcrypt.generate_password_hash(admin_pwd).decode('utf-8'),
                 role='ADMIN',
@@ -90,11 +95,11 @@ def init_db():
             port = int(os.environ.get('PORT', 5001))
             print()
             print('=' * 60)
-            print('  BOAMP × Cohesity — Premier démarrage')
+            print('  Vigie AO — Premier démarrage')
             print('=' * 60)
             print(f'  Compte admin créé :')
             print(f'    Email    : {admin_email}')
-            print(f'    Password : {admin_pwd}')
+            print('    Password : (valeur de ADMIN_DEFAULT_PASSWORD)')
             print(f'  → http://localhost:{port}/auth/login')
             print(f'  ⚠  Changez le mot de passe dès la première connexion !')
             print('=' * 60)
@@ -530,7 +535,7 @@ def set_country_cmd(country, user_emails, update_all, dry_run):
 
 if __name__ == '__main__':
     app.run(
-        host='0.0.0.0',
+        host=os.environ.get('HOST', '127.0.0.1'),
         port=int(os.environ.get('PORT', 5001)),
-        debug=app.config.get('DEBUG', True),
+        debug=bool(app.config.get('DEBUG', False)),
     )

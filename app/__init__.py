@@ -1,5 +1,5 @@
 """
-App factory Flask — BOAMP × Cohesity
+App factory Flask — Vigie AO
 """
 import logging
 import os
@@ -51,6 +51,9 @@ def create_app(config_name: str | None = None) -> Flask:
     from config import config
     env = config_name or os.environ.get('FLASK_ENV', 'development')
     app.config.from_object(config.get(env, config['default']))
+
+    if env == 'production' and app.config['SECRET_KEY'] == 'dev-secret-key-change-in-prod':
+        raise RuntimeError("SECRET_KEY non défini : refus de démarrer en production avec la clé par défaut.")
 
     # Ensure instance folder
     os.makedirs(app.instance_path, exist_ok=True)
@@ -291,6 +294,8 @@ def _apply_schema_migrations():
                 db.text(f'PRAGMA table_info("{table}")')
             )
             existing_columns = {row[1] for row in result}
+            if not existing_columns:
+                continue  # table pas encore créée (première installation) : create_all s'en charge
             if column not in existing_columns:
                 conn.execute(
                     db.text(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {col_def}')

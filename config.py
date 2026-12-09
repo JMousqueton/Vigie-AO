@@ -15,7 +15,7 @@ class Config:
     SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(basedir, 'instance', 'vigie-ao.db')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
-        'connect_args': {'check_same_thread': False},
+        'connect_args': {'check_same_thread': False, 'timeout': 30},
         'pool_pre_ping': True,
     }
 
@@ -75,7 +75,21 @@ class ProductionConfig(Config):
     SESSION_COOKIE_SECURE = True
 
 
+class TestingConfig(Config):
+    TESTING = True
+    SECRET_KEY = 'test-secret-key'
+    SQLALCHEMY_DATABASE_URI = 'sqlite://'
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'connect_args': {'check_same_thread': False},
+        'poolclass': __import__('sqlalchemy.pool', fromlist=['StaticPool']).StaticPool,
+    }
+    WTF_CSRF_ENABLED = False
+    RATELIMIT_ENABLED = False
+    LOG_DIR = os.path.join(basedir, 'instance', 'test-logs')
+
+
 config = {
+    'testing': TestingConfig,
     'development': DevelopmentConfig,
     'production': ProductionConfig,
     'default': DevelopmentConfig,

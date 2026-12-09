@@ -35,11 +35,11 @@ import urllib3
 
 logger = logging.getLogger(__name__)
 
-# En mode debug (ex: zScaler), désactiver la vérification SSL
-_SSL_VERIFY = not (os.environ.get('FLASK_DEBUG', '').lower() in ('1', 'true'))
+# INSECURE_SSL=true (ex: proxy zScaler), désactiver la vérification SSL
+_SSL_VERIFY = os.environ.get('INSECURE_SSL', '').lower() not in ('1', 'true')
 if not _SSL_VERIFY:
     warnings.filterwarnings('ignore', category=urllib3.exceptions.InsecureRequestWarning)
-    logger.warning("FLASK_DEBUG=True — vérification SSL désactivée (proxy zScaler).")
+    logger.warning("INSECURE_SSL=True — vérification SSL désactivée (proxy zScaler).")
 
 BASE_URL = (
     "https://boamp-datadila.opendatasoft.com/api/explore/v2.1"

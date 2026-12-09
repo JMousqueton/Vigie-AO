@@ -68,6 +68,9 @@ Copier `.env.example` en `.env` et renseigner :
 | `ADMIN_EMAIL` | Email du compte admin initial |
 | `ADMIN_DEFAULT_PASSWORD` | Mot de passe admin initial |
 | `TED_ENABLED` | `true` pour activer la source TED |
+| `PLACE_ES_ENABLED` | `true` pour activer la source PLACE_ES (Espagne) |
+| `INSECURE_SSL` | `true` pour désactiver la vérification SSL des appels API (proxy zScaler, dev uniquement) |
+| `HOST` | Interface d'écoute de `python run.py` (défaut `127.0.0.1`) |
 | `TED_API_KEY` | Clé API TED (gratuite sur developer.ted.europa.eu) |
 | `MAIL_*` | Configuration SMTP pour les alertes email |
 
