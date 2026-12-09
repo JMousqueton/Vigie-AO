@@ -3,6 +3,7 @@ Jobs APScheduler : refresh BOAMP et envoi d'alertes email.
 """
 import json
 import logging
+import os
 from datetime import datetime
 from app.utils import utc_now
 
@@ -12,6 +13,33 @@ from apscheduler.events import EVENT_JOB_ERROR
 logger = logging.getLogger(__name__)
 
 _scheduler: BackgroundScheduler | None = None
+_lock_file = None  # handle conservé pour garder le verrou pour toute la vie du process
+
+
+def _acquire_scheduler_lock(app) -> bool:
+    """
+    Verrou fichier inter-process : un seul worker (gunicorn, etc.) démarre le
+    scheduler. Le verrou est libéré automatiquement par l'OS à la mort du
+    process, un autre worker peut alors prendre le relais au prochain démarrage.
+    """
+    global _lock_file
+    if _lock_file is not None:
+        return True
+    try:
+        import fcntl
+    except ImportError:  # Windows : pas de flock, on ne protège pas
+        return True
+    path = os.path.join(app.instance_path, 'scheduler.lock')
+    fh = open(path, 'w')
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return False
+    fh.write(str(os.getpid()))
+    fh.flush()
+    _lock_file = fh
+    return True
 
 
 def _on_job_error(event):
@@ -765,6 +793,10 @@ def init_scheduler(app):
     global _scheduler
     if _scheduler and _scheduler.running:
         return _scheduler
+
+    if not _acquire_scheduler_lock(app):
+        logger.info("Scheduler déjà actif dans un autre process — ignoré (pid %d).", os.getpid())
+        return None
 
     interval_hours = app.config.get('BOAMP_REFRESH_INTERVAL_HOURS', 4)
 

@@ -67,7 +67,6 @@ Copier `.env.example` en `.env` et renseigner :
 | `SECRET_KEY` | Clé secrète Flask |
 | `ADMIN_EMAIL` | Email du compte admin initial |
 | `ADMIN_DEFAULT_PASSWORD` | Mot de passe admin initial |
-| `BOAMP_API_KEY` | Clé API BOAMP Opendatasoft |
 | `TED_ENABLED` | `true` pour activer la source TED |
 | `TED_API_KEY` | Clé API TED (gratuite sur developer.ted.europa.eu) |
 | `MAIL_*` | Configuration SMTP pour les alertes email |
