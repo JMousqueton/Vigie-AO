@@ -130,7 +130,7 @@ def _get_new_dossiers_for_user(user: User) -> list[DossierCache]:
     from app import db
     user_country = getattr(user, 'country', 'FR') or 'FR'
 
-    already_notified = db.session.query(UserNotifiedDossier.idweb).filter_by(user_id=user.id).subquery()
+    already_notified = db.session.query(UserNotifiedDossier.idweb).filter_by(user_id=user.id).scalar_subquery()
 
     base = DossierCache.query.filter(
         DossierCache.score_pertinence > 0,
