@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from app import create_app, db
+from app.utils import utc_now
 
 app = create_app(os.environ.get('FLASK_ENV', 'development'))
 
@@ -343,7 +344,7 @@ def refresh_ted_cmd(countries, dry_run):
                     if is_attribution:
                         existing.attribution_json    = attribution_json
                     existing.date_derniere_activite  = parse_date(rec.get('dateparution'))
-                    existing.fetched_at              = _dt.utcnow()
+                    existing.fetched_at              = utc_now()
                     existing.source                  = 'TED'
                     existing.country                 = rec_country
                     existing.duree_marche_valeur     = rec.get('duration_value')
@@ -372,7 +373,7 @@ def refresh_ted_cmd(countries, dry_run):
                         has_rectificatif=False,
                         has_attribution=is_attribution,
                         date_derniere_activite=parse_date(rec.get('dateparution')),
-                        fetched_at=_dt.utcnow(),
+                        fetched_at=utc_now(),
                         is_new=True,
                         source='TED',
                         country=rec_country,

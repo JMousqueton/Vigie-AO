@@ -1,6 +1,5 @@
 from app import db
 from flask_login import UserMixin
-from datetime import datetime
 import json
 
 from app.utils import utc_now
@@ -17,7 +16,7 @@ class User(db.Model, UserMixin):
     role = db.Column(db.String(10), default='USER')  # 'USER' ou 'ADMIN'
     is_active = db.Column(db.Boolean, default=False)
     email_confirmed = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utc_now)
     last_login = db.Column(db.DateTime)
 
     # Préférences alertes
@@ -94,7 +93,7 @@ class DossierCache(db.Model):
     has_rectificatif = db.Column(db.Boolean, default=False, index=True)
     has_attribution = db.Column(db.Boolean, default=False, index=True)
     date_derniere_activite = db.Column(db.Date, index=True)
-    fetched_at = db.Column(db.DateTime, default=datetime.utcnow)
+    fetched_at = db.Column(db.DateTime, default=utc_now)
     is_new = db.Column(db.Boolean, default=True)
 
     @property
@@ -143,7 +142,7 @@ class WatchlistItem(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     idweb = db.Column(db.String(20), nullable=False, index=True)
     note = db.Column(db.Text)
-    added_at = db.Column(db.DateTime, default=datetime.utcnow)
+    added_at = db.Column(db.DateTime, default=utc_now)
     notified_at = db.Column(db.DateTime)
     nb_rectifs_at_add = db.Column(db.Integer, default=0)
 
@@ -159,7 +158,7 @@ class AppConfig(db.Model):
 
     key = db.Column(db.String(50), primary_key=True)
     value = db.Column(db.Text, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=utc_now)
     updated_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
 
     def __repr__(self):
@@ -173,7 +172,7 @@ class SharedLink(db.Model):
     token = db.Column(db.String(64), unique=True, nullable=False, index=True)
     idweb = db.Column(db.String(20), nullable=False, index=True)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utc_now)
     expires_at = db.Column(db.DateTime, nullable=True)
 
     def __repr__(self):
@@ -186,7 +185,7 @@ class UserSeenDossier(db.Model):
 
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), primary_key=True)
     idweb   = db.Column(db.String(20), primary_key=True)
-    seen_at = db.Column(db.DateTime, default=datetime.utcnow)
+    seen_at = db.Column(db.DateTime, default=utc_now)
 
     def __repr__(self):
         return f'<UserSeenDossier user={self.user_id} idweb={self.idweb}>'
@@ -210,7 +209,7 @@ class UserHiddenDossier(db.Model):
 
     user_id   = db.Column(db.Integer, db.ForeignKey('users.id'), primary_key=True)
     idweb     = db.Column(db.String(20), primary_key=True)
-    hidden_at = db.Column(db.DateTime, default=datetime.utcnow)
+    hidden_at = db.Column(db.DateTime, default=utc_now)
 
     def __repr__(self):
         return f'<UserHiddenDossier user={self.user_id} idweb={self.idweb}>'
@@ -227,7 +226,7 @@ class Reminder(db.Model):
     acheteur_nom = db.Column(db.String(255))
     end_date     = db.Column(db.Date)
     note         = db.Column(db.Text)
-    created_at   = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at   = db.Column(db.DateTime, default=utc_now)
 
     __table_args__ = (db.UniqueConstraint('user_id', 'idweb', name='uq_reminder_user_idweb'),)
 
@@ -240,7 +239,7 @@ class AlertLog(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    sent_at = db.Column(db.DateTime, default=datetime.utcnow)
+    sent_at = db.Column(db.DateTime, default=utc_now)
     nb_dossiers = db.Column(db.Integer, default=0)
     nb_watchlist = db.Column(db.Integer, default=0)
     was_sent = db.Column(db.Boolean, default=False)  # False = scanné mais rien à envoyer

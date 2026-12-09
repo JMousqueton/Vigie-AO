@@ -3,7 +3,7 @@ Panel d'administration : gestion utilisateurs, import emails, stats, refresh.
 """
 import secrets
 import string
-from datetime import datetime
+from datetime import datetime, timezone
 from app.utils import utc_now
 from functools import wraps
 
@@ -68,7 +68,7 @@ def _db_file_info() -> dict:
         path = os.path.join(current_app.instance_path, path)
     try:
         size_bytes = os.path.getsize(path)
-        mtime = datetime.utcfromtimestamp(os.path.getmtime(path))
+        mtime = datetime.fromtimestamp(os.path.getmtime(path), timezone.utc).replace(tzinfo=None)
     except OSError:
         size_bytes = None
         mtime = None

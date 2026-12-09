@@ -232,7 +232,7 @@ def _save_fetch_date() -> None:
         row = AppConfig.query.filter_by(key='ted_last_fetch_date').first()
         if row:
             row.value = today_str
-            row.updated_at = _dt.utcnow()
+            row.updated_at = utc_now()
         else:
             db.session.add(AppConfig(key='ted_last_fetch_date', value=today_str))
         db.session.commit()
