@@ -254,3 +254,39 @@ def _persist_keys(mapping: dict[str, list[str]], updated_by: int | None = None) 
 
 def invalidate_cache() -> None:
     _cache.clear()
+
+
+# ─── Ajustement ponctuel : protection des données ≠ sauvegarde ────────────────
+
+# « Protection des données » = RGPD / DPO, pas de la sauvegarde : ne doit pas peser « haute ».
+DATA_PROTECTION_TERMS = {
+    'protection des données', 'datenschutz', 'tietosuoja', 'databeskyttelse',
+    'protezione dei dati', 'proteção de dados', 'protección de datos', 'protecció de dades',
+}
+# Faux positifs français de « sauvegarde » (bâti, chantiers) à exclure
+EXTRA_EXCLUDES = {'FR': ['sauvegarde de bâti', 'périmètre sauvegarde']}
+
+
+def tune_data_protection_keywords(dry_run: bool = False) -> list[dict]:
+    """
+    Passe les mots-clés « protection des données » de haute à contexte dans chaque pays
+    et ajoute les exclusions de EXTRA_EXCLUDES. Idempotent.
+    Retourne [{'country', 'moved', 'excluded'}] pour les pays modifiés.
+    """
+    changes = []
+    for country in list_keyword_countries():
+        k = get_country_keywords(country)
+        moved = [w for w in k['haute'] if w.lower() in DATA_PROTECTION_TERMS]
+        known = {e.lower() for e in k['exclude']}
+        added = [w for w in EXTRA_EXCLUDES.get(country, []) if w.lower() not in known]
+        if not moved and not added:
+            continue
+        changes.append({'country': country, 'moved': moved, 'excluded': added})
+        if dry_run:
+            continue
+        contexte = k['contexte'] + [w for w in moved if w not in k['contexte']]
+        save_country_keywords(
+            country, k['search'], [w for w in k['haute'] if w not in moved],
+            k['moyenne'], contexte, k['exclude'] + added,
+        )
+    return changes

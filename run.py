@@ -401,6 +401,28 @@ def dedup_cmd():
     click.echo('Done.')
 
 
+@app.cli.command('tune-keywords')
+@click.option('--dry-run', is_flag=True, help='Show the changes without saving them.')
+@click.option('--no-rescore', is_flag=True, help='Do not rescore the cached notices afterwards.')
+def tune_keywords_cmd(dry_run, no_rescore):
+    """Demote data-protection keywords (RGPD/DPO) from haute to contexte and add FR exclusions."""
+    with app.app_context():
+        from app.services.keywords import tune_data_protection_keywords
+        changes = tune_data_protection_keywords(dry_run=dry_run)
+        if not changes:
+            click.echo('Nothing to change.')
+            return
+        for c in changes:
+            click.echo(f"{c['country']}: haute -> contexte {c['moved'] or '-'} ; exclude + {c['excluded'] or '-'}")
+        if dry_run:
+            click.echo('Dry run: nothing saved.')
+            return
+        if not no_rescore:
+            from app.services.scoring import rescore_all_dossiers
+            updated, total = rescore_all_dossiers()
+            click.echo(f'Rescored: {updated}/{total} notices updated.')
+
+
 @app.cli.command('fix-attributions')
 def fix_attributions_cmd():
     """Re-link all orphaned APPEL_OFFRE that lost their attribution_json after a refresh.

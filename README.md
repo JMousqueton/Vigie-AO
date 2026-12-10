@@ -100,6 +100,14 @@ flask refresh-place-es
 flask dedup
 ```
 
+### Ajuster les mots-clés « protection des données »
+
+```bash
+# Passe « protection des données » & équivalents de haute à contexte, ajoute les exclusions FR, puis recalcule les scores
+flask tune-keywords --dry-run   # aperçu
+flask tune-keywords
+```
+
 ### Envoyer les digests email
 
 ```bash
