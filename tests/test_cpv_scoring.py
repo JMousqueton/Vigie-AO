@@ -49,6 +49,18 @@ def test_backup_software_cpv_is_never_capped(app):
     assert score == 20 and score_stars(score) == 2
 
 
+def test_generic_it_cpv_alone_scores_nothing(app):
+    """Paie, GED, administration électronique… : CPV IT génériques sans mot-clé → 0 étoile."""
+    score, _ = compute_ted_score(_rec('Système de paie intégré', ['72000000', '48000000', '72212450']))
+    assert score == 0 and score_stars(score) == 0
+
+
+def test_generic_it_cpv_still_counts_with_a_title_keyword(app):
+    with_kw, _ = compute_ted_score(_rec('Solution de sauvegarde', ['72000000']))
+    without, _ = compute_ted_score(_rec('Solution de sauvegarde', []))
+    assert with_kw == without + 10
+
+
 def test_cpv_only_scoring_is_capped_below_two_stars(app):
     score, _ = compute_ted_score(_rec(
         'Fourniture de matériel', ['48821000', '30233000', '48820000', '72000000', '72300000']))
@@ -96,7 +108,7 @@ def test_place_es_cpv_only_is_capped_but_backup_cpv_is_not(app):
     backup = {'objet_marche': 'Suministro de software', 'country': 'ES',
               '_cpv_codes': ['48710000', '72000000']}
     score, _ = compute_place_es_score(backup)
-    assert score == 20  # 10 (48710000, jamais plafonné) + 10 (72000000, sous le plafond)
+    assert score == 10  # 48710000 seul : 72000000 (contexte) ne rapporte rien sans mot-clé
     assert sum(t['weight'] for t in explain_place_es_score(
         {**backup, 'descripteur_libelle': '48710000, 72000000'})) == score
 

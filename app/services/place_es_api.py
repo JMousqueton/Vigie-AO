@@ -105,6 +105,10 @@ CPV_LABELS: dict[str, str] = {
     '72611000': 'Services de support technique',
 }
 
+# Catégorie de scoring par CPV (comme ted_api.CPV_COHESITY_WEIGHTED) ; les autres sont « contexte »
+_CPV_HAUTE   = {'48710000'}
+_CPV_MOYENNE = {'48820000', '48800000', '30233000'}
+
 # Namespaces XML du flux PLACE
 NS_ATOM    = 'http://www.w3.org/2005/Atom'
 NS_CAC     = 'urn:dgpe:names:draft:codice:schema:xsd:CommonAggregateComponents-2'
@@ -547,10 +551,11 @@ def _fetch_zip(yyyymm: str) -> list[dict]:
 # ─── Scoring ──────────────────────────────────────────────────────────────────
 
 def _place_cpv_contributions(cpv_codes) -> list[dict]:
-    """+10 par code CPV Cohesity ; seul le logiciel de sauvegarde (48710000) est « haute »."""
+    """+10 par code CPV Cohesity ; « haute » : sauvegarde, « moyenne » : serveurs/stockage, sinon « contexte »."""
     return [
         {'cpv': c, 'label': CPV_LABELS.get(c, c),
-         'category': 'haute' if c == '48710000' else 'contexte', 'pts': 10}
+         'category': 'haute' if c in _CPV_HAUTE else 'moyenne' if c in _CPV_MOYENNE else 'contexte',
+         'pts': 10}
         for c in sorted(set(cpv_codes)) if c in CPV_COHESITY
     ]
 

@@ -17,14 +17,19 @@ NON_CORE_CPV_CAP = 19
 def cap_cpv_points(contribs: list[dict], has_keyword: bool) -> list[dict]:
     """
     contribs : [{'cpv', 'label', 'category', 'pts'}, ...]
-    Retourne une copie triée (points décroissants) où 'pts' est ajusté par le plafond
-    quand aucun mot-clé n'a été trouvé dans le titre.
+    Retourne une copie triée (points décroissants) où 'pts' est ajusté quand aucun
+    mot-clé n'a été trouvé dans le titre :
+      - les CPV « contexte » (IT générique) ne rapportent rien seuls ;
+      - les CPV « moyenne » sont plafonnés à NON_CORE_CPV_CAP ;
+      - les CPV « haute » ne sont jamais limités.
     """
     remaining = NON_CORE_CPV_CAP
     result = []
     for c in sorted(contribs, key=lambda c: (-c['pts'], c['cpv'])):
         c = dict(c)
-        if not has_keyword and c['category'] != 'haute':
+        if not has_keyword and c['category'] == 'contexte':
+            c['pts'] = 0
+        elif not has_keyword and c['category'] != 'haute':
             c['pts'] = min(c['pts'], remaining)
             remaining -= c['pts']
         result.append(c)
