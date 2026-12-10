@@ -226,12 +226,16 @@ def reset_password(user_id):
     new_pwd = _generate_temp_password()
     user.password_hash = bcrypt.generate_password_hash(new_pwd).decode('utf-8')
     db.session.commit()
+    # Le mailer journalise ses propres erreurs et renvoie False au lieu de lever.
     try:
         from app.services.mailer import send_temp_password_email
-        send_temp_password_email(user, new_pwd)
-        flash(f'Mot de passe réinitialisé pour {user.email}. Les nouveaux identifiants ont été envoyés par email.', 'success')
+        sent = send_temp_password_email(user, new_pwd)
     except Exception as exc:
         current_app.logger.error("Erreur envoi reset mdp : %s", exc)
+        sent = False
+    if sent:
+        flash(f'Mot de passe réinitialisé pour {user.email}. Les nouveaux identifiants ont été envoyés par email.', 'success')
+    else:
         flash(f'Mot de passe réinitialisé pour {user.email}, mais l\'envoi email a échoué. Contactez l\'utilisateur directement.', 'warning')
     return redirect(url_for('admin.index'))
 
@@ -304,14 +308,21 @@ def import_emails():
                     is_active=False,
                     email_confirmed=False,
                 )
+                # Savepoint par invitation : un échec n'annule que ce compte
+                # (pas ceux déjà créés dans le lot), et un nouvel import
+                # pourra le réinviter au lieu de l'ignorer comme existant.
+                savepoint = db.session.begin_nested()
                 db.session.add(user)
                 try:
                     db.session.flush()
                     from app.services.mailer import send_invitation_email
-                    send_invitation_email(user, temp_pwd)
+                    # Le mailer journalise ses erreurs et renvoie False au lieu de lever.
+                    if not send_invitation_email(user, temp_pwd):
+                        raise RuntimeError("l'envoi de l'email d'invitation a échoué")
+                    savepoint.commit()
                     created += 1
                 except Exception as exc:
-                    db.session.rollback()
+                    savepoint.rollback()
                     errors.append(f'Erreur pour {email} : {exc}')
                     continue
 

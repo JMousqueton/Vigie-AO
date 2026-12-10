@@ -48,3 +48,49 @@ def test_flash_messages_are_translated(app):
             assert gettext(msg) == 'Incorrect email or password.'
         with force_locale('fr'):
             assert gettext(msg) == msg
+
+
+def _login_admin(app, client):
+    admin = _make_user(app, email='admin@example.com')
+    admin.role = 'ADMIN'
+    db.session.commit()
+    client.post('/auth/login', data={'email': 'admin@example.com', 'password': 'Passw0rdX'})
+
+
+def _reset_and_get_flashes(app, client, monkeypatch, mailer_result):
+    import app.services.mailer as mailer
+    monkeypatch.setattr(mailer, 'send_temp_password_email', lambda u, p: mailer_result)
+    _login_admin(app, client)
+    target = _make_user(app, email='target@example.com')
+    old_hash = target.password_hash
+    client.post(f'/admin/users/reset-password/{target.id}')
+    with client.session_transaction() as sess:
+        flashes = sess.get('_flashes', [])
+    assert db.session.get(User, target.id).password_hash != old_hash
+    return [cat for cat, _ in flashes]
+
+
+def test_admin_reset_password_warns_when_email_fails(app, client, monkeypatch):
+    assert _reset_and_get_flashes(app, client, monkeypatch, False) == ['warning']
+
+
+def test_admin_reset_password_success_when_email_sent(app, client, monkeypatch):
+    assert _reset_and_get_flashes(app, client, monkeypatch, True) == ['success']
+
+
+def test_admin_import_keeps_only_invites_whose_email_was_sent(app, client, monkeypatch):
+    import app.services.mailer as mailer
+    monkeypatch.setattr(mailer, 'send_invitation_email',
+                        lambda u, p: not u.email.startswith('fail'))
+    _login_admin(app, client)
+    client.post('/admin/import-emails', data={
+        'email_list': 'ok1@example.com\nfail@example.com\nok2@example.com',
+        'confirm': '1',
+    })
+    with client.session_transaction() as sess:
+        flashes = sess.get('_flashes', [])
+    emails = {u.email for u in User.query.all()}
+    assert {'ok1@example.com', 'ok2@example.com'} <= emails
+    assert 'fail@example.com' not in emails
+    assert flashes[0] == ('success', '2 compte(s) créé(s), 0 ignoré(s) (déjà existant).')
+    assert any(cat == 'warning' and 'fail@example.com' in msg for cat, msg in flashes)
