@@ -1,8 +1,6 @@
 """
 Panel d'administration : gestion utilisateurs, import emails, stats, refresh.
 """
-import secrets
-import string
 from datetime import datetime, timezone
 from app.utils import utc_now
 from functools import wraps
@@ -17,6 +15,7 @@ from flask_login import login_required, current_user
 from app import db, bcrypt
 from app.models import User, DossierCache, AlertLog, WatchlistItem, AppConfig
 from app.services import health
+from app.services.accounts import generate_temp_password as _generate_temp_password, reset_user_password
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -29,16 +28,6 @@ def admin_required(f):
             return redirect(url_for('main.dashboard'))
         return f(*args, **kwargs)
     return decorated
-
-
-def _generate_temp_password(length: int = 12) -> str:
-    alphabet = string.ascii_letters + string.digits + '!@#$'
-    while True:
-        pwd = ''.join(secrets.choice(alphabet) for _ in range(length))
-        if (any(c.isupper() for c in pwd)
-                and any(c.islower() for c in pwd)
-                and any(c.isdigit() for c in pwd)):
-            return pwd
 
 
 # ─── Dashboard admin ─────────────────────────────────────────────────────────
@@ -223,16 +212,7 @@ def promote_user(user_id):
 @admin_required
 def reset_password(user_id):
     user = User.query.get_or_404(user_id)
-    new_pwd = _generate_temp_password()
-    user.password_hash = bcrypt.generate_password_hash(new_pwd).decode('utf-8')
-    db.session.commit()
-    # Le mailer journalise ses propres erreurs et renvoie False au lieu de lever.
-    try:
-        from app.services.mailer import send_temp_password_email
-        sent = send_temp_password_email(user, new_pwd)
-    except Exception as exc:
-        current_app.logger.error("Erreur envoi reset mdp : %s", exc)
-        sent = False
+    _, sent = reset_user_password(user)
     if sent:
         flash(f'Mot de passe réinitialisé pour {user.email}. Les nouveaux identifiants ont été envoyés par email.', 'success')
     else:

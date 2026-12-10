@@ -140,6 +140,12 @@ flask set-country BE --users alice@example.com,bob@example.com
 
 # Appliquer à tous les utilisateurs actifs
 flask set-country DE --all --dry-run
+
+# Réinitialiser un mot de passe (mot de passe temporaire envoyé par email)
+flask reset-password alice@example.com
+
+# Sans email : affiche le mot de passe temporaire
+flask reset-password alice@example.com --no-email
 ```
 
 > **Note** : ces commandes nécessitent que les variables d'environnement soient chargées (`source venv/bin/activate` + `.env` présent).

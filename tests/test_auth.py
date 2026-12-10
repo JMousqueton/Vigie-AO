@@ -94,3 +94,29 @@ def test_admin_import_keeps_only_invites_whose_email_was_sent(app, client, monke
     assert 'fail@example.com' not in emails
     assert flashes[0] == ('success', '2 compte(s) créé(s), 0 ignoré(s) (déjà existant).')
     assert any(cat == 'warning' and 'fail@example.com' in msg for cat, msg in flashes)
+
+
+def test_reset_user_password_service(app, monkeypatch):
+    from app import bcrypt
+    import app.services.mailer as mailer
+    from app.services.accounts import reset_user_password
+
+    user = _make_user(app, email='svc@example.com')
+
+    pwd, sent = reset_user_password(user, notify=False)
+    assert sent is None
+    assert bcrypt.check_password_hash(user.password_hash, pwd)
+
+    monkeypatch.setattr(mailer, 'send_temp_password_email', lambda u, p: False)
+    pwd2, sent = reset_user_password(user)
+    assert sent is False and pwd2 != pwd
+    # Le mot de passe est enregistré même si l'email échoue.
+    assert bcrypt.check_password_hash(db.session.get(User, user.id).password_hash, pwd2)
+
+    def boom(u, p):
+        raise RuntimeError('smtp down')
+    monkeypatch.setattr(mailer, 'send_temp_password_email', boom)
+    assert reset_user_password(user)[1] is False
+
+    monkeypatch.setattr(mailer, 'send_temp_password_email', lambda u, p: True)
+    assert reset_user_password(user)[1] is True

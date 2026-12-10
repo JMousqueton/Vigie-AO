@@ -476,6 +476,47 @@ def refresh_place_es_cmd():
     click.echo('PLACE_ES refresh done.')
 
 
+@app.cli.command('reset-password')
+@click.argument('email')
+@click.option('--no-email', is_flag=True,
+              help='Do not send the email; print the temporary password instead.')
+def reset_password_cmd(email, no_email):
+    """Reset a user's password to a temporary one and email it to them.
+
+    Same as the "reset password" button in the admin panel. If the email
+    cannot be sent, the temporary password is printed so you can pass it on.
+
+    \b
+      flask reset-password alice@domain.com
+      flask reset-password alice@domain.com --no-email
+    """
+    base_url = (app.config.get('APP_BASE_URL') or '').strip()
+    if not no_email and not base_url:
+        click.echo('APP_BASE_URL is not set: the email cannot build its login link. '
+                   'Set it in .env or use --no-email.', err=True)
+        raise SystemExit(1)
+
+    # L'email contient un lien absolu : il faut un contexte de requête.
+    with app.test_request_context(base_url=base_url or None):
+        from app.models import User
+        from app.services.accounts import reset_user_password
+
+        user = User.query.filter(db.func.lower(User.email) == email.strip().lower()).first()
+        if not user:
+            click.echo(f'No user with email {email}.', err=True)
+            raise SystemExit(1)
+
+        temp_pwd, sent = reset_user_password(user, notify=not no_email)
+        if sent:
+            click.echo(f'Password reset for {user.email}. Temporary password emailed.')
+        elif no_email:
+            click.echo(f'Password reset for {user.email}. Temporary password: {temp_pwd}')
+        else:
+            click.echo(f'Password reset for {user.email}, but the email FAILED. '
+                       f'Temporary password: {temp_pwd}', err=True)
+            raise SystemExit(2)
+
+
 @app.cli.command('set-country')
 @click.argument('country')
 @click.option('--users', 'user_emails', default=None,
