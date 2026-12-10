@@ -32,6 +32,10 @@ class User(db.Model, UserMixin):
     watchlist_items = db.relationship(
         'WatchlistItem', backref='user', lazy=True, cascade='all, delete-orphan'
     )
+    passkeys = db.relationship(
+        'Passkey', backref='user', lazy=True, cascade='all, delete-orphan',
+        order_by='Passkey.created_at',
+    )
 
     def get_id(self):
         return str(self.id)
@@ -177,6 +181,24 @@ class SharedLink(db.Model):
 
     def __repr__(self):
         return f'<SharedLink {self.token[:8]}… → {self.idweb}>'
+
+
+class Passkey(db.Model):
+    """Identifiant WebAuthn (passkey) d'un utilisateur."""
+    __tablename__ = 'passkeys'
+
+    id            = db.Column(db.Integer, primary_key=True)
+    user_id       = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    credential_id = db.Column(db.String(512), unique=True, nullable=False)  # base64url
+    public_key    = db.Column(db.LargeBinary, nullable=False)               # clé COSE
+    sign_count    = db.Column(db.Integer, default=0, nullable=False)
+    name          = db.Column(db.String(80), nullable=False, default='Passkey')
+    transports    = db.Column(db.String(120))                               # JSON, ex. ["internal","hybrid"]
+    created_at    = db.Column(db.DateTime, default=utc_now)
+    last_used_at  = db.Column(db.DateTime)
+
+    def __repr__(self):
+        return f'<Passkey user={self.user_id} {self.name!r}>'
 
 
 class UserSeenDossier(db.Model):

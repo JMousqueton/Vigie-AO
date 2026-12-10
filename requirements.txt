@@ -14,3 +14,4 @@ email-validator==2.2.0
 WTForms==3.1.2
 gunicorn==26.2.0
 Flask-Babel==4.0.0
+webauthn==2.7.0

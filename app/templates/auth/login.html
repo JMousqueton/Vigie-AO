@@ -43,10 +43,32 @@
       </button>
     </form>
 
+    <div class="passkey-login" data-passkey-wrap>
+      <div class="auth-divider"><span>{{ _('ou') }}</span></div>
+      <button type="button" class="btn btn-outline-secondary btn-full"
+              data-passkey-action="login" data-error-target="passkeyError"
+              data-msg-cancelled="{{ _('Connexion annulée.') }}"
+              data-msg-failed="{{ _('Connexion par passkey impossible.') }}">
+        <i class="fa-solid fa-fingerprint"></i> {{ _('Se connecter avec une passkey') }}
+      </button>
+      <div id="passkeyError" class="invalid-feedback" style="display:block" role="alert" hidden></div>
+    </div>
+
     <div class="auth-footer">
       {{ _("Don't have an account?") }}
       <a href="{{ url_for('auth.register') }}">{{ _("Sign up") }}</a>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block head_extra %}
+<style>
+.auth-divider { display:flex; align-items:center; gap:12px; margin:18px 0 14px; color:var(--text-muted); font-size:13px; }
+.auth-divider::before, .auth-divider::after { content:''; flex:1; border-top:1px solid var(--border); }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/passkeys.js') }}" defer></script>
 {% endblock %}

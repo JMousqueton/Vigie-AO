@@ -43,6 +43,11 @@ class Config:
     APP_BASE_URL = os.environ.get('APP_BASE_URL', '')
     ALLOWED_EMAIL_DOMAIN = os.environ.get('ALLOWED_EMAIL_DOMAIN', '')
     AUTO_ACTIVATE = os.environ.get('AUTO_ACTIVATE', 'True').lower() == 'true'
+
+    # Passkeys (WebAuthn). RP_ID / ORIGIN vides = déduits de la requête (derrière ProxyFix).
+    WEBAUTHN_RP_NAME = os.environ.get('WEBAUTHN_RP_NAME', 'Vigie AO')
+    WEBAUTHN_RP_ID = os.environ.get('WEBAUTHN_RP_ID', '')          # ex. vigie-ao.example.com
+    WEBAUTHN_ORIGIN = os.environ.get('WEBAUTHN_ORIGIN', '')        # ex. https://vigie-ao.example.com
     ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@domain.com')
 
     # BOAMP

@@ -110,6 +110,17 @@ class ChangePasswordForm(FlaskForm):
 
 # ─── Routes ───────────────────────────────────────────────────────────────────
 
+def safe_next_url(next_page):
+    """Retourne next_page s'il pointe vers ce même site, sinon None (anti open-redirect)."""
+    if not next_page:
+        return None
+    ref = urlparse(request.host_url)
+    test = urlparse(urljoin(request.host_url, next_page))
+    if test.scheme in ('http', 'https') and ref.netloc == test.netloc:
+        return next_page
+    return None
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 @limiter.limit('10 per minute')
 def login():
@@ -128,12 +139,7 @@ def login():
             user.last_login = utc_now()
             db.session.commit()
 
-            next_page = request.args.get('next')
-            if next_page:
-                ref = urlparse(request.host_url)
-                test = urlparse(urljoin(request.host_url, next_page))
-                if not (test.scheme in ('http', 'https') and ref.netloc == test.netloc):
-                    next_page = None
+            next_page = safe_next_url(request.args.get('next'))
             current_app.logger.info("Connexion : %s", user.email)
             return redirect(next_page or url_for('main.dashboard'))
         else:

@@ -113,6 +113,56 @@
       </div>
     </div>
 
+    <!-- Passkeys -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fa-solid fa-fingerprint"></i>
+        <h2>{{ _('Passkeys') }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="text-muted" style="font-size:13px">
+          {{ _("Connectez-vous sans mot de passe avec votre empreinte, votre visage ou le code de votre appareil. Le mot de passe reste utilisable.") }}
+        </p>
+
+        {% if current_user.passkeys %}
+        <ul class="passkey-list">
+          {% for pk in current_user.passkeys %}
+          <li>
+            <div>
+              <strong>{{ pk.name }}</strong>
+              <div class="text-muted" style="font-size:12px">
+                {{ _('Ajoutée le') }} {{ pk.created_at.strftime('%d/%m/%Y') }}
+                · {{ _('Dernière utilisation :') }}
+                {{ pk.last_used_at.strftime('%d/%m/%Y') if pk.last_used_at else _('jamais') }}
+              </div>
+            </div>
+            <form method="post" action="{{ url_for('passkeys.delete', passkey_id=pk.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm"
+                      title="{{ _('Supprimer') }}"
+                      onclick="return confirm('{{ _('Supprimer cette passkey ?') }}')">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        <div data-passkey-wrap class="passkey-add">
+          <input type="text" id="passkeyName" class="form-control" maxlength="80"
+                 placeholder="{{ _('Nom (ex. MacBook, iPhone)') }}">
+          <button type="button" class="btn btn-primary"
+                  data-passkey-action="register" data-error-target="passkeyError"
+                  data-msg-cancelled="{{ _('Opération annulée.') }}"
+                  data-msg-failed="{{ _("La passkey n'a pas pu être ajoutée.") }}">
+            <i class="fa-solid fa-plus"></i> {{ _('Ajouter une passkey') }}
+          </button>
+        </div>
+        <div id="passkeyError" class="invalid-feedback" style="display:block" role="alert" hidden></div>
+      </div>
+    </div>
+
     <!-- Changer le mot de passe -->
     <div class="card">
       <div class="card-header">
@@ -230,11 +280,16 @@
 }
 .flag-option:hover { background: var(--bg-hover, var(--bg-surface)); }
 .flag-option-selected { background: rgba(79,142,247,.12); color: var(--accent-blue); font-weight: 600; }
+.passkey-list { list-style:none; margin:0 0 16px; padding:0; }
+.passkey-list li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.passkey-add { display:flex; gap:8px; }
+.passkey-add input { flex:1; }
 .flag-img { width: 20px; height: auto; border-radius: 2px; flex-shrink: 0; }
 </style>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/passkeys.js') }}" defer></script>
 <script>
 function toggleFlagDropdown(e) {
   e.stopPropagation();

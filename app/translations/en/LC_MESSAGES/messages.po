@@ -633,3 +633,66 @@ msgstr "Please sign in to access this page."
 msgid "Les mots de passe ne correspondent pas."
 msgstr "Passwords do not match."
 
+# ─── Passkeys ─────────────────────────────────────────────────────────────────
+msgid "ou"
+msgstr "or"
+
+msgid "Se connecter avec une passkey"
+msgstr "Sign in with a passkey"
+
+msgid "Connexion annulée."
+msgstr "Sign-in cancelled."
+
+msgid "Connexion par passkey impossible."
+msgstr "Passkey sign-in failed."
+
+msgid "Opération annulée."
+msgstr "Operation cancelled."
+
+msgid "La passkey n'a pas pu être ajoutée."
+msgstr "The passkey could not be added."
+
+msgid "La passkey n'a pas pu être vérifiée."
+msgstr "The passkey could not be verified."
+
+msgid "Nombre maximal de passkeys atteint."
+msgstr "Maximum number of passkeys reached."
+
+msgid "Demande expirée, veuillez réessayer."
+msgstr "Request expired, please try again."
+
+msgid "Cette passkey est déjà enregistrée."
+msgstr "This passkey is already registered."
+
+msgid "Passkey ajoutée."
+msgstr "Passkey added."
+
+msgid "Passkey supprimée."
+msgstr "Passkey deleted."
+
+msgid "Passkey introuvable."
+msgstr "Passkey not found."
+
+msgid "Passkeys"
+msgstr "Passkeys"
+
+msgid "Connectez-vous sans mot de passe avec votre empreinte, votre visage ou le code de votre appareil. Le mot de passe reste utilisable."
+msgstr "Sign in without a password using your fingerprint, face or device PIN. Your password keeps working."
+
+msgid "Ajoutée le"
+msgstr "Added on"
+
+msgid "Dernière utilisation :"
+msgstr "Last used:"
+
+msgid "Supprimer"
+msgstr "Delete"
+
+msgid "Supprimer cette passkey ?"
+msgstr "Delete this passkey?"
+
+msgid "Nom (ex. MacBook, iPhone)"
+msgstr "Name (e.g. MacBook, iPhone)"
+
+msgid "Ajouter une passkey"
+msgstr "Add a passkey"

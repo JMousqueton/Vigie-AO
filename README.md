@@ -17,6 +17,7 @@ Application Flask de surveillance des marchés publics pertinents, agrégeant le
 - **Statistiques** : page dédiée avec répartition par source, nature, score et évolution temporelle
 - **Panel admin** : gestion des utilisateurs, sources, mots-clés, logs alertes
 - **Surveillance des sources** : les admins reçoivent un email quand BOAMP, TED ou PLACE_ES échoue plusieurs fois de suite (et quand la source est rétablie) ; l'état est visible dans l'onglet Sources
+- **Passkeys (WebAuthn)** : connexion sans mot de passe (empreinte, visage, PIN, clé de sécurité), à ajouter depuis le profil ; le mot de passe reste disponible
 - **Internationalisation** : interface en français et en anglais (Flask-Babel)
 - **Interface responsive** : menu adapté mobile
 - **Thème clair / sombre**
@@ -77,6 +78,8 @@ Copier `.env.example` en `.env` et renseigner :
 | `HEALTH_ALERT_THRESHOLD` | Échecs consécutifs d'une source avant alerte email aux admins (défaut `3`) |
 | `HOST` | Interface d'écoute de `python run.py` (défaut `127.0.0.1`) |
 | `TED_API_KEY` | Clé API TED (gratuite sur developer.ted.europa.eu) |
+| `WEBAUTHN_RP_ID` | Domaine des passkeys (ex. `vigie-ao.example.com`). Vide = déduit de la requête. **Ne peut plus changer sans invalider les passkeys existantes** |
+| `WEBAUTHN_ORIGIN` | Origine exacte du site (ex. `https://vigie-ao.example.com`). Vide = déduite de la requête |
 | `MAIL_*` | Configuration SMTP pour les alertes email |
 
 ## Commandes CLI

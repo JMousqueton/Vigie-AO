@@ -109,6 +109,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     # Blueprints
     from app.routes.auth import auth_bp
+    from app.routes.passkeys import passkeys_bp
     from app.routes.main import main_bp
     from app.routes.watchlist import watchlist_bp
     from app.routes.admin import admin_bp
@@ -116,6 +117,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.routes.stats import stats_bp
 
     app.register_blueprint(auth_bp, url_prefix='/auth')
+    app.register_blueprint(passkeys_bp, url_prefix='/passkeys')
     app.register_blueprint(main_bp)
     app.register_blueprint(watchlist_bp, url_prefix='/watchlist')
     app.register_blueprint(admin_bp, url_prefix='/admin')
